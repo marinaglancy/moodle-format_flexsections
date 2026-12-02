@@ -70,13 +70,17 @@ export default class extends Exporter {
             const cmlist = sectioninfo.cmlist ?? [];
             cmlist.forEach(cmid => {
                 const cminfo = state.cm.get(cmid);
-                items.push({type: 'cm', id: cminfo.id, url: cminfo.url});
+                // Let Moodle expand native delegated subsections into their individual items.
+                items.push(...this.cmItemsArray(state, cminfo));
             });
         };
         const addChildItems = (children) => {
             if (children && children.length) {
                 for (let i = 0; i < children.length; i++) {
                     const child = children[i];
+                    if (child.component) {
+                        continue;
+                    }
                     items.push({type: 'section', id: child.id, url: child.sectionurl});
                     addCms(child);
                     addChildItems(child.children);
@@ -85,6 +89,10 @@ export default class extends Exporter {
         };
         sectionlist.forEach(sectionid => {
             const sectioninfo = state.section.get(sectionid);
+            // Delegated sections are emitted at their owning activity position.
+            if (sectioninfo.component) {
+                return;
+            }
             items.push({type: 'section', id: sectioninfo.id, url: sectioninfo.sectionurl});
             addCms(sectioninfo);
             addChildItems(sectioninfo.children);
